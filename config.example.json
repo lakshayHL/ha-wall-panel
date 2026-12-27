@@ -1,0 +1,91 @@
+{
+  "title": "Wall Panel",
+  "url_path": "wall-panel",
+  "locale": "en-GB",
+  "weather": "weather.forecast_home",
+  "idle_minutes": 5,
+  "art_minutes": 5,
+
+  "rooms": [
+    {
+      "id": "living-room", "name": "Living Room", "icon": "mdi:sofa-outline",
+      "lights": [
+        {"entity": "light.living_room_left", "name": "Left floor", "icon": "mdi:floor-lamp-outline"},
+        {"entity": "light.living_room_right", "name": "Right floor", "icon": "mdi:floor-lamp-outline"},
+        {"entity": "light.bookshelf", "name": "Bookshelf", "icon": "mdi:bookshelf"}
+      ],
+      "media": [
+        {"entity": "media_player.living_room_speaker", "name": "Speaker", "icon": "mdi:speaker"},
+        {"entity": "media_player.living_room_tv", "name": "TV", "icon": "mdi:television"}
+      ]
+    },
+    {
+      "id": "study", "name": "Study", "icon": "mdi:desk",
+      "lights": [
+        {"entity": "light.desk_left", "name": "Desk left", "icon": "mdi:lamp-outline"},
+        {"entity": "light.desk_right", "name": "Desk right", "icon": "mdi:lamp-outline"}
+      ]
+    },
+    {
+      "id": "bedroom", "name": "Bedroom", "icon": "mdi:bed-outline",
+      "switch": {"entity": "switch.heater", "name": "Heater", "icon": "mdi:radiator",
+                 "sensors": [{"entity": "sensor.heater_power", "icon": "mdi:flash-outline"}]}
+    }
+  ],
+
+  "scenes": [
+    {"entity": "scene.evening", "name": "Evening", "icon": "mdi:weather-sunset"},
+    {"entity": "scene.movie", "name": "Movie", "icon": "mdi:movie-open-outline"},
+    {"entity": "scene.night", "name": "Night", "icon": "mdi:weather-night"}
+  ],
+
+  "speakers": [
+    {"key": "living_room", "entity": "media_player.living_room_speaker_ma", "name": "Living Room", "icon": "mdi:speaker"},
+    {"key": "study", "entity": "media_player.study_speaker_ma", "name": "Study", "icon": "mdi:speaker"},
+    {"key": "everywhere", "entity": "media_player.everywhere_ma", "name": "Everywhere", "icon": "mdi:speaker-multiple", "volume": false}
+  ],
+
+  "radio": [
+    {"name": "Classic FM", "query": "Classic FM", "icon": "mdi:violin"},
+    {"name": "Smooth Chill", "query": "Smooth Chill", "icon": "mdi:weather-night"},
+    {"name": "Jazz FM", "query": "Jazz FM", "icon": "mdi:saxophone"},
+    {"name": "BBC Radio 2", "query": "BBC Radio 2", "icon": "mdi:radio"}
+  ],
+
+  "player_rooms": [
+    {"match": "living_room_tv", "name": "Living room TV", "near": true},
+    {"match": "living_room|everywhere", "name": "Living room", "near": true},
+    {"match": "study", "name": "Study", "near": false}
+  ],
+  "tv_match": "plex_|_tv",
+  "volume_devices": [
+    {"match": "living_room_tv", "entities": ["media_player.living_room_tv"]}
+  ],
+
+  "announce": {
+    "tts": "tts.google_translate_en_com",
+    "speakers": [
+      {"name": "Living Room", "entity": "media_player.living_room_speaker"}
+    ]
+  },
+
+  "system": {
+    "title": "Server",
+    "tiles": [
+      {"entity": "sensor.system_monitor_processor_use", "name": "CPU", "icon": "mdi:cpu-64-bit"},
+      {"entity": "sensor.system_monitor_memory_usage", "name": "Memory", "icon": "mdi:memory"},
+      {"entity": "sensor.system_monitor_processor_temperature", "name": "Temperature", "icon": "mdi:thermometer"},
+      {"entity": "sensor.system_monitor_disk_free", "name": "Free disk", "icon": "mdi:harddisk"}
+    ],
+    "graphs": [
+      {"title": "CPU & memory", "entities": [
+        {"entity": "sensor.system_monitor_processor_use", "name": "CPU"},
+        {"entity": "sensor.system_monitor_memory_usage", "name": "Memory"}]}
+    ]
+  },
+
+  "backgrounds": {
+    "light": ["Mist", "Linen", "Sage", "Sky", "Blush", "Pearl"],
+    "dark": ["Silk", "Dune", "Tide", "Graphite", "Slate", "Sandstone"]
+  }
+}
