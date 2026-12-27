@@ -242,7 +242,7 @@ Bug reports and ideas are welcome. For a bug, please include your Home Assistant
 
 Code and wallpapers: [MIT](LICENSE). You can use and change them freely; just keep the copyright notice. Paintings and their texts have their own terms; see [CREDITS.md](CREDITS.md).
 
-Not affiliated with Home Assistant, Amazon or the museums.
+Made with help from Claude, an AI assistant. Not affiliated with Home Assistant, Amazon or the museums.
 
 ---
 
