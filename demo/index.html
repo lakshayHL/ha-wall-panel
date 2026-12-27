@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wall Panel demo</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,-apple-system,Roboto,system-ui,sans-serif}
+ha-card{display:block} .media{position:absolute;inset:0;display:grid;place-items:center} .media>*{width:380px}
+.note{position:fixed;inset:0;display:grid;place-items:center;color:var(--pc-text)}
+nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;display:flex;gap:8px}
+nav button{border:0;border-radius:20px;height:40px;padding:0 18px;font:600 13px inherit;cursor:pointer;background:var(--pc-nav);color:var(--pc-text);box-shadow:var(--pc-shadow);backdrop-filter:blur(18px)}
+nav button.on{background:var(--pc-accent);color:var(--pc-accent-ink)}</style></head>
+<body><home-assistant></home-assistant><main></main><nav></nav>
+<script>
+// A pretend Home Assistant, so the custom cards can be tried without one. Bubble Card, Mushroom and the built-in
+// cards are not here, so the room pop-ups, most of Media and the System page only exist in the real thing.
+customElements.define("ha-icon", class extends HTMLElement {
+  static observedAttributes = ["icon"];
+  connectedCallback() { this.attributeChangedCallback(); }
+  attributeChangedCallback() {
+    const n = (this.getAttribute("icon") || "").replace("mdi:", "");
+    this.shadowRoot || this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<style>:host{display:inline-flex}i{display:block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;
+      -webkit-mask:url(https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/${n}.svg) center/contain no-repeat;mask:url(https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/${n}.svg) center/contain no-repeat}</style><i></i>`;
+  }
+});
+const S = {}, set = (id, state, attributes = {}) => { S[id] = { entity_id: id, state: String(state), attributes }; };
+const today = new Date(), at = (h, m) => { const d = new Date(today); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const WARM = [255, 180, 107];
+fetch("/demo-data.json").then((r) => r.json()).then(({ config, dashboard }) => {
+  config.rooms.forEach((r, i) => {
+    (r.lights || []).forEach((l, j) => set(l.entity, i === 0 && j < 2 ? "on" : "off", { friendly_name: l.name, rgb_color: WARM, brightness: 160 }));
+    if (r.switch) set(r.switch.entity, "off", { friendly_name: r.switch.name });
+  });
+  config.scenes.forEach((s) => set(s.entity, "", { friendly_name: s.name }));
+  config.speakers.forEach((s) => set(s.entity, "idle", { friendly_name: s.name, volume_level: 0.35, supported_features: 4 + 2 + 16 + 32 + 32768 + 262144 }));
+  set(config.weather, "partlycloudy", { temperature: 14, temperature_unit: "°C", humidity: 62 });
+  set("sun.sun", "above_horizon"); set("sensor.sun_next_rising", at(6, 42)); set("sensor.sun_next_setting", at(19, 18));
+  set("input_select.panel_background", "Auto"); set("sensor.panel_background_auto", "sky");
+  const q = new URLSearchParams(location.search);
+  set("input_number.art_index", q.get("art") || 0);
+  const play = config.speakers[0] && S[config.speakers[0].entity];
+  if (play && !q.has("silent")) { play.state = "playing"; Object.assign(play.attributes, { media_title: "Clair de lune", media_artist: "Claude Debussy", media_album_name: "Suite bergamasque",
+    media_duration: 312, media_position: 74, media_position_updated_at: new Date().toISOString(), shuffle: false, repeat: "off", entity_picture: "/local/art/" + (q.get("cover") || "00") + ".jpg" }); }
+  const forecast = Array.from({ length: 26 }, (_, i) => ({ datetime: new Date(Date.now() + i * 36e5).toISOString(), condition: i % 7 < 3 ? "partlycloudy" : i % 7 < 5 ? "sunny" : "cloudy",
+    temperature: Math.round(12 + 4 * Math.sin((new Date().getHours() + i - 9) / 24 * 2 * Math.PI)) }));
+  const hass = { states: S, themes: { themes: {} }, connection: { subscribeMessage: async (cb) => { setTimeout(() => cb({ forecast }), 50); return () => {}; } },
+    callService: async (domain, service, data = {}) => {
+      window.lastCall = [domain, service, data];
+      const ids = data.entity_id === "all" ? Object.keys(S).filter((e) => e.startsWith("light.")) : [].concat(data.entity_id || []);
+      for (const id of ids) { const e = S[id]; if (!e) continue; let state = e.state; const a = { ...e.attributes };
+        if (service === "turn_on" && domain !== "scene") state = "on"; if (service === "turn_off") state = "off"; if (service === "toggle") state = e.state === "on" ? "off" : "on";
+        if (service === "set_value") state = String(data.value); if (service === "media_play_pause") state = e.state === "playing" ? "paused" : "playing"; if (service === "media_stop") state = "idle";
+        if (service === "volume_set") a.volume_level = data.volume_level; if (service === "shuffle_set") a.shuffle = data.shuffle; if (service === "repeat_set") a.repeat = data.repeat;
+        S[id] = { ...e, state, attributes: a }; }
+      push();
+    } };
+  const root = document.querySelector("home-assistant"), main = document.querySelector("main"), nav = document.querySelector("nav");
+  let card = null, shown = "";
+  const push = () => { hass.states = { ...S }; root.hass = hass; if (card) card.hass = hass; };
+  const find = (o, t) => { if (!o || typeof o !== "object") return null; if (o.type === t) return o; for (const v of Object.values(o)) { const r = find(v, t); if (r) return r; } return null; };
+  const route = () => {
+    const page = location.pathname.split("/")[2] || "home";
+    nav.innerHTML = ["art", "clock", "echo"].includes(page) ? "" : ["home", "media", "art"].map((p) => `<button data-p="${p}" class="${p === page ? "on" : ""}">${p[0].toUpperCase() + p.slice(1)}</button>`).join("");
+    if (page === shown) return; shown = page;
+    const v = dashboard.views.find((x) => x.path === page);
+    const c = ["panel-homeview", "panel-art-card", "panel-art-frame", "panel-clock"].map((t) => find(v, "custom:" + t)).find(Boolean);
+    main.innerHTML = ""; card = null;
+    if (!c) { main.innerHTML = `<div class="note">This page uses standard Home Assistant cards, so it is empty in the demo.</div>`; return; }
+    card = document.createElement(c.type.slice(7)); card.setConfig(c); card.hass = hass;
+    const box = document.createElement("div"); box.className = page === "media" ? "media" : ""; box.append(card); main.append(box);
+  };
+  nav.addEventListener("click", (e) => { const p = e.target.dataset.p; if (p) { history.pushState(null, "", window.WALL_PANEL.base + p); dispatchEvent(new CustomEvent("location-changed", { detail: {} })); } });
+  root.hass = hass;
+  const s = document.createElement("script"); s.src = "/local/wall-panel.js";
+  s.onload = () => { route(); addEventListener("location-changed", route); addEventListener("popstate", route); };
+  document.body.append(s);
+});
+</script></body></html>
